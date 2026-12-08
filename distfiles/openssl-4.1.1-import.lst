@@ -66,6 +66,7 @@ README-FIPS.md
 README-PROVIDERS.md
 README-QUIC.md
 README.OpenSSL.md
+REVIEW.md
 STYLE.md
 SUPPORT.md
 VERSION.dat
@@ -117,12 +118,12 @@ apps/genpkey.c
 apps/genrsa.c
 apps/include/__DECC_INCLUDE_EPILOGUE.H
 apps/include/__DECC_INCLUDE_PROLOGUE.H
+apps/include/app_conf.h.in
 apps/include/app_libctx.h
 apps/include/app_params.h
 apps/include/apps.h
 apps/include/apps_ui.h
 apps/include/cmp_mock_srv.h
-apps/include/configuration.h.in
 apps/include/ec_common.h
 apps/include/fmt.h
 apps/include/function.h
@@ -3976,6 +3977,7 @@ test/certs/ext-noRevAvail.pem
 test/certs/ext-roleSpecCertIdentifier.pem
 test/certs/ext-sOAIdentifier.pem
 test/certs/ext-singleUse.pem
+test/certs/ext-subjectDirectoryAttributes-integer.pem
 test/certs/ext-subjectDirectoryAttributes.pem
 test/certs/ext-targetingInformation.pem
 test/certs/ext-timeSpecification-absolute.pem
@@ -4516,6 +4518,7 @@ test/recipes/02-test_mem_alloc_custom_fns.t
 test/recipes/02-test_ordinals.t
 test/recipes/02-test_priority_queue.t
 test/recipes/02-test_rbtree.t
+test/recipes/02-test_safe_math.t
 test/recipes/02-test_sparse_array.t
 test/recipes/02-test_stack.t
 test/recipes/02-test_strtoul.t
@@ -5648,6 +5651,9 @@ test/recipes/91-test_pkey_check_data/sm2_bad_0.pem
 test/recipes/91-test_pkey_check_data/sm2_bad_1.pem
 test/recipes/91-test_pkey_check_data/sm2_bad_neg1.pem
 test/recipes/92-test_engine_stubs.t
+test/recipes/94-test_cmake_config.t
+test/recipes/94-test_cmake_config_data/CMakeLists.txt
+test/recipes/94-test_cmake_config_data/dummy.c
 test/recipes/95-test_external_cf_quiche.t
 test/recipes/95-test_external_cf_quiche_data/quiche-build.sh
 test/recipes/95-test_external_cf_quiche_data/quiche-server.sh
@@ -5659,10 +5665,7 @@ test/recipes/95-test_external_ech_nss_data/ech_nss_external.sh
 test/recipes/95-test_external_ech_nss_data/ech_nss_server_external.sh
 test/recipes/95-test_external_krb5.t
 test/recipes/95-test_external_krb5_data/krb5.sh
-test/recipes/95-test_external_krb5_data/patches/0001-Cons-return-value-from-X509_STORE_CTX_get_current_ce.patch
-test/recipes/95-test_external_krb5_data/patches/0001-Fix-X509_NAME-const-issues-in-krb.patch
-test/recipes/95-test_external_krb5_data/patches/0001-Use-Accessors-for-ASN1_STRING-values-from-OpenSSL.patch
-test/recipes/95-test_external_krb5_data/patches/0001-constify-X509_EXTENSION-return-values.patch
+test/recipes/95-test_external_krb5_data/patches/0001-constify-k5tls-openssl-plugin.patch
 test/recipes/95-test_external_oqsprovider.t
 test/recipes/95-test_external_oqsprovider_data/oqsprovider-ca.sh
 test/recipes/95-test_external_oqsprovider_data/oqsprovider.sh
@@ -5933,6 +5936,7 @@ test/trace_api_test.c
 test/uitest.c
 test/unit/README.md
 test/unit/build.info
+test/unit/cmocka_compat.h
 test/unit/crypto/bio/test_bio_addr.c
 test/unit/crypto/bio/test_bio_sock.c
 test/unit/crypto/bio/test_bio_sock2.c

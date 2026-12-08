@@ -175,7 +175,7 @@ our %config = (
         "NDEBUG"
     ],
     "ex_libs" => [],
-    "full_version" => "4.1.0",
+    "full_version" => "4.1.1",
     "includes" => [],
     "lflags" => [],
     "lib_defines" => [
@@ -292,7 +292,7 @@ our %config = (
     ],
     "openssldir" => "",
     "options" => "--prefix=C:\\Program Files (x86)\\OpenSSL-4 --with-zlib-include=..\\zlib --with-zlib-lib=..\\zlib\\build\\Release\\libz-static.lib enable-zlib no-acvp-tests no-allocfail-tests no-asan no-atexit no-brotli no-brotli-dynamic no-buildtest-c++ no-crypto-mdebug no-ct-validation no-demos no-dynamic-engine no-ec_explicit_curves no-ec_nistp_64_gcc_128 no-egd no-engine no-external-tests no-fips no-fips-jitter no-fips-post no-fips-securitychecks no-fuzz-afl no-fuzz-libfuzzer no-h3demo no-hqinterop no-jitter no-ktls no-lms no-md2 no-msan no-pie no-rc5 no-sctp no-shared no-sslkeylog no-static-engine no-static-vcruntime no-tfo no-tls-deprecated-ec no-trace no-ubsan no-unit-test no-unit-tests no-uplink no-weak-ssl-ciphers no-zlib-dynamic no-zstd no-zstd-dynamic",
-    "patch" => "0",
+    "patch" => "1",
     "perl_archname" => "MSWin32-x64-multi-thread",
     "perl_cmd" => "C:\\Strawberry\\perl\\bin\\perl.exe",
     "perl_version" => "5.42.2",
@@ -345,11 +345,11 @@ our %config = (
     "prerelease" => "",
     "processor" => "",
     "rc4_int" => "unsigned int",
-    "release_date" => "23 Oct 2026",
+    "release_date" => "1 Dec 2026",
     "shlib_version" => "4",
     "sourcedir" => ".",
     "target" => "VC-WIN32",
-    "version" => "4.1.0"
+    "version" => "4.1.1"
 );
 our %target = (
     "AR" => "lib",
@@ -1929,6 +1929,9 @@ our %unified_info = (
             "test\\safe_math_test" => {
                 "noinst" => "1"
             },
+            "test\\safe_math_test_no_builtin" => {
+                "noinst" => "1"
+            },
             "test\\sanitytest" => {
                 "noinst" => "1"
             },
@@ -2155,9 +2158,15 @@ our %unified_info = (
         ],
         "providers\\libdefault.a" => [
             "AES_ASM",
+            "CMLL_ASM",
+            "DES_ASM",
             "ECP_NISTZ256_ASM",
+            "GHASH_ASM",
+            "MD5_ASM",
             "OPENSSL_CPUID_OBJ",
             "OPENSSL_IA32_SSE2",
+            "POLY1305_ASM",
+            "RMD160_ASM",
             "SHA1_ASM",
             "SHA256_ASM",
             "SHA512_ASM",
@@ -2197,6 +2206,9 @@ our %unified_info = (
         ],
         "test\\provider_test" => [
             "PROVIDER_INIT_FUNCTION_NAME=p_test_init"
+        ],
+        "test\\safe_math_test_no_builtin" => [
+            "OPENSSL_NO_BUILTIN_OVERFLOW_CHECKING"
         ]
     },
     "depends" => {
@@ -10719,6 +10731,10 @@ our %unified_info = (
             "libcrypto",
             "test\\libtestutil.a"
         ],
+        "test\\safe_math_test_no_builtin" => [
+            "libcrypto",
+            "test\\libtestutil.a"
+        ],
         "test\\sanitytest" => [
             "libcrypto.a",
             "test\\libtestutil.a"
@@ -13404,7 +13420,7 @@ our %unified_info = (
             "installed\"",
             "PREFIX=.",
             "BINDIR=apps",
-            "APPLINKDIR=ms",
+            "\"APPLINKDIR=\$(SRCDIR)/ms\"",
             "LIBDIR=",
             "INCLUDEDIR=include",
             "\"INCLUDEDIR=\$(SRCDIR)/include\"",
@@ -26546,6 +26562,12 @@ our %unified_info = (
             ".\\include",
             ".\\apps\\include"
         ],
+        "test\\safe_math_test_no_builtin" => [
+            "include",
+            "apps\\include",
+            ".\\include",
+            ".\\apps\\include"
+        ],
         "test\\sanitytest" => [
             "include",
             "apps\\include",
@@ -28180,6 +28202,7 @@ our %unified_info = (
         "test\\rsa_test",
         "test\\rsa_x931_test",
         "test\\safe_math_test",
+        "test\\safe_math_test_no_builtin",
         "test\\sanitytest",
         "test\\secmemtest",
         "test\\servername_test",
@@ -35795,6 +35818,12 @@ our %unified_info = (
         "test\\safe_math_test-bin-safe_math_test.o" => [
             ".\\test\\safe_math_test.c"
         ],
+        "test\\safe_math_test_no_builtin" => [
+            "test\\safe_math_test_no_builtin-bin-safe_math_test.o"
+        ],
+        "test\\safe_math_test_no_builtin-bin-safe_math_test.o" => [
+            ".\\test\\safe_math_test.c"
+        ],
         "test\\sanitytest" => [
             "test\\sanitytest-bin-sanitytest.o"
         ],
@@ -36496,7 +36525,7 @@ _____
           my ($configuration_file, $configuration_file_in) = @_;
 
           open CONFIGURATION, ">${configuration_file}.new"
-              or die "Trying to create ${configuration_file_in}.new: $!";
+              or die "Trying to create ${configuration_file}.new: $!";
           $tmpl = OpenSSL::Template->new(TYPE => 'FILE',
                                         SOURCE => $configuration_file_in);
           $tmpl->fill_in(FILENAME => $_,
@@ -36552,15 +36581,21 @@ _____
             catfile($config{sourcedir}, 'include', 'openssl', 'configuration.h.in');
 
         my $apps_configuration_h =
-            catfile('apps', 'include', 'configuration.h');
+            catfile('apps', 'include', 'app_conf.h');
         my $apps_configuration_h_in =
-            catfile($config{sourcedir}, 'apps', 'include', 'configuration.h.in');
+            catfile($config{sourcedir}, 'apps', 'include', 'app_conf.h.in');
 
         $create_configuration->($configuration_h, $configuration_h_in);
         $update_configuration->($configuration_h, $configuration_h_in);
 
-        $create_configuration->($apps_configuration_h, $apps_configuration_h_in);
-        $update_configuration->($apps_configuration_h, $apps_configuration_h_in);
+        # With no-apps, the apps directory is skipped when the build tree
+        # is populated, so out of source there is no directory to write
+        # this file in.  It isn't needed either, as nothing gets built
+        # in apps/ in that case.
+        unless ($disabled{apps}) {
+            $create_configuration->($apps_configuration_h, $apps_configuration_h_in);
+            $update_configuration->($apps_configuration_h, $apps_configuration_h_in);
+        }
 
         exit(0);
     }
