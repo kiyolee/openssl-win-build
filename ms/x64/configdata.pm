@@ -177,7 +177,7 @@ our %config = (
         "NDEBUG"
     ],
     "ex_libs" => [],
-    "full_version" => "4.0.3",
+    "full_version" => "4.0.4",
     "includes" => [],
     "lflags" => [],
     "lib_defines" => [
@@ -243,7 +243,7 @@ our %config = (
     ],
     "openssldir" => "",
     "options" => "--prefix=C:\\Program Files\\OpenSSL-4 --with-zlib-include=..\\zlib --with-zlib-lib=..\\zlib\\build\\x64\\Release\\libz-static.lib enable-zlib no-acvp-tests no-allocfail-tests no-asan no-brotli no-brotli-dynamic no-buildtest-c++ no-crypto-mdebug no-demos no-dynamic-engine no-ec_explicit_curves no-ec_nistp_64_gcc_128 no-egd no-engine no-external-tests no-fips no-fips-jitter no-fips-post no-fips-securitychecks no-fuzz-afl no-fuzz-libfuzzer no-h3demo no-hqinterop no-jitter no-ktls no-lms no-md2 no-msan no-pie no-rc5 no-sctp no-sslkeylog no-static-engine no-static-vcruntime no-tfo no-tls-deprecated-ec no-trace no-ubsan no-unit-test no-weak-ssl-ciphers no-zlib-dynamic no-zstd no-zstd-dynamic",
-    "patch" => "3",
+    "patch" => "4",
     "perl_archname" => "MSWin32-x64-multi-thread",
     "perl_cmd" => "C:\\Strawberry\\perl\\bin\\perl.exe",
     "perl_version" => "5.42.2",
@@ -295,11 +295,11 @@ our %config = (
     "prerelease" => "",
     "processor" => "",
     "rc4_int" => "unsigned int",
-    "release_date" => "29 Sep 2026",
+    "release_date" => "1 Dec 2026",
     "shlib_version" => "4",
     "sourcedir" => ".",
     "target" => "VC-WIN64A-masm",
-    "version" => "4.0.3"
+    "version" => "4.0.4"
 );
 our %target = (
     "AR" => "lib",
@@ -1393,6 +1393,9 @@ our %unified_info = (
             "test\\conf_include_test" => {
                 "noinst" => "1"
             },
+            "test\\conf_parse_list_test" => {
+                "noinst" => "1"
+            },
             "test\\confdump" => {
                 "noinst" => "1"
             },
@@ -1816,6 +1819,9 @@ our %unified_info = (
             "test\\safe_math_test" => {
                 "noinst" => "1"
             },
+            "test\\safe_math_test_no_builtin" => {
+                "noinst" => "1"
+            },
             "test\\sanitytest" => {
                 "noinst" => "1"
             },
@@ -2053,10 +2059,15 @@ our %unified_info = (
         "providers\\libdefault.a" => [
             "AES_ASM",
             "BSAES_ASM",
+            "CMLL_ASM",
             "ECP_NISTZ256_ASM",
+            "GHASH_ASM",
             "KECCAK1600_ASM",
+            "MD5_ASM",
             "OPENSSL_CPUID_OBJ",
             "OPENSSL_IA32_SSE2",
+            "OPENSSL_SM3_ASM",
+            "POLY1305_ASM",
             "SHA1_ASM",
             "SHA256_ASM",
             "SHA512_ASM",
@@ -2079,7 +2090,6 @@ our %unified_info = (
             "SHA1_ASM",
             "SHA256_ASM",
             "SHA512_ASM",
-            "SM4_ASM",
             "VPAES_ASM",
             "X25519_ASM"
         ],
@@ -2108,6 +2118,9 @@ our %unified_info = (
         ],
         "test\\provider_test" => [
             "PROVIDER_INIT_FUNCTION_NAME=p_test_init"
+        ],
+        "test\\safe_math_test_no_builtin" => [
+            "OPENSSL_NO_BUILTIN_OVERFLOW_CHECKING"
         ],
         "test\\tls13secretstest" => [
             "OPENSSL_NO_KTLS"
@@ -9336,6 +9349,10 @@ our %unified_info = (
             "libcrypto",
             "test\\libtestutil.a"
         ],
+        "test\\conf_parse_list_test" => [
+            "libcrypto",
+            "test\\libtestutil.a"
+        ],
         "test\\confdump" => [
             "libcrypto"
         ],
@@ -9943,6 +9960,10 @@ our %unified_info = (
             "test\\libtestutil.a"
         ],
         "test\\safe_math_test" => [
+            "libcrypto",
+            "test\\libtestutil.a"
+        ],
+        "test\\safe_math_test_no_builtin" => [
             "libcrypto",
             "test\\libtestutil.a"
         ],
@@ -13550,7 +13571,7 @@ our %unified_info = (
             "installed\"",
             "PREFIX=.",
             "BINDIR=apps",
-            "APPLINKDIR=ms",
+            "\"APPLINKDIR=\$(SRCDIR)/ms\"",
             "LIBDIR=",
             "INCLUDEDIR=include",
             "\"INCLUDEDIR=\$(SRCDIR)/include\"",
@@ -24211,6 +24232,12 @@ our %unified_info = (
             ".\\include",
             ".\\apps\\include"
         ],
+        "test\\conf_parse_list_test" => [
+            "include",
+            "apps\\include",
+            ".\\include",
+            ".\\apps\\include"
+        ],
         "test\\confdump" => [
             "include",
             "apps\\include",
@@ -25448,6 +25475,12 @@ our %unified_info = (
             ".\\apps\\include"
         ],
         "test\\safe_math_test" => [
+            "include",
+            "apps\\include",
+            ".\\include",
+            ".\\apps\\include"
+        ],
+        "test\\safe_math_test_no_builtin" => [
             "include",
             "apps\\include",
             ".\\include",
@@ -26927,6 +26960,7 @@ our %unified_info = (
         "test\\cmp_vfy_test",
         "test\\cmsapitest",
         "test\\conf_include_test",
+        "test\\conf_parse_list_test",
         "test\\confdump",
         "test\\constant_time_test",
         "test\\context_internal_test",
@@ -27068,6 +27102,7 @@ our %unified_info = (
         "test\\rsa_test",
         "test\\rsa_x931_test",
         "test\\safe_math_test",
+        "test\\safe_math_test_no_builtin",
         "test\\sanitytest",
         "test\\secmemtest",
         "test\\servername_test",
@@ -37119,6 +37154,12 @@ our %unified_info = (
         "test\\conf_include_test-bin-conf_include_test.o" => [
             ".\\test\\conf_include_test.c"
         ],
+        "test\\conf_parse_list_test" => [
+            "test\\conf_parse_list_test-bin-conf_parse_list_test.o"
+        ],
+        "test\\conf_parse_list_test-bin-conf_parse_list_test.o" => [
+            ".\\test\\conf_parse_list_test.c"
+        ],
         "test\\confdump" => [
             "test\\confdump-bin-confdump.o"
         ],
@@ -38300,6 +38341,12 @@ our %unified_info = (
             "test\\safe_math_test-bin-safe_math_test.o"
         ],
         "test\\safe_math_test-bin-safe_math_test.o" => [
+            ".\\test\\safe_math_test.c"
+        ],
+        "test\\safe_math_test_no_builtin" => [
+            "test\\safe_math_test_no_builtin-bin-safe_math_test.o"
+        ],
+        "test\\safe_math_test_no_builtin-bin-safe_math_test.o" => [
             ".\\test\\safe_math_test.c"
         ],
         "test\\sanitytest" => [

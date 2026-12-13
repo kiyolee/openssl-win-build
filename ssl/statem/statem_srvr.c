@@ -1646,8 +1646,13 @@ MSG_PROCESS_RETURN tls_process_client_hello(SSL_CONNECTION *s, PACKET *pkt)
      * so we need to tee that up. The result of that calculation will be put in
      * the ServerHello.random (or ECH extension if HRR) to signal to the client
      * that ECH "worked."
+     * ECH is TLSv1.3 only, so none of this applies to a renegotiation, which
+     * we might yet refuse below. We don't support ECH with DTLS, and
+     * ossl_ech_get_ch_offsets() would misparse a DTLS ClientHello, as it
+     * doesn't know about the cookie.
      */
-    if (s->server && PACKET_remaining(pkt) != 0) {
+    if (s->server && !SSL_CONNECTION_IS_DTLS(s) && SSL_IS_FIRST_HANDSHAKE(s)
+        && PACKET_remaining(pkt) != 0) {
         int rv = 0, innerflag = OSSL_ECH_UNKNOWN_CH_TYPE;
         size_t startofsessid = 0, startofexts = 0, echoffset = 0;
         size_t outersnioffset = 0; /* offset to SNI in outer */
@@ -1656,6 +1661,15 @@ MSG_PROCESS_RETURN tls_process_client_hello(SSL_CONNECTION *s, PACKET *pkt)
 
         /* reset needed in case of HRR */
         s->ext.ech.ch_offsets_done = 0;
+        /*
+         * Only a ClientHello answering our HRR continues the inner transcript,
+         * any other starts it afresh.
+         */
+        if (s->hello_retry_request != SSL_HRR_PENDING) {
+            OPENSSL_free(s->ext.ech.transbuf);
+            s->ext.ech.transbuf = NULL;
+            s->ext.ech.transbuf_len = 0;
+        }
         rv = ossl_ech_get_ch_offsets(s, pkt, &startofsessid, &startofexts,
             &echoffset, &echtype, &innerflag,
             &outersnioffset);
@@ -1671,6 +1685,7 @@ MSG_PROCESS_RETURN tls_process_client_hello(SSL_CONNECTION *s, PACKET *pkt)
             s->ext.ech.backend = 1;
             s->ext.ech.attempted_type = TLSEXT_TYPE_ech;
             OPENSSL_free(s->ext.ech.innerch);
+            s->ext.ech.innerch = NULL;
             s->ext.ech.innerch_len = PACKET_remaining(pkt);
             if (PACKET_peek_bytes(pkt, &pbuf, s->ext.ech.innerch_len) != 1) {
                 SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
@@ -1890,6 +1905,38 @@ static int tls_early_post_process_client_hello(SSL_CONNECTION *s)
         case SSL_CLIENT_HELLO_ERROR:
         default:
             SSLfatal(s, al, SSL_R_CALLBACK_FAILED);
+            goto err;
+        }
+    }
+
+    /*
+     * The callback may have switched to an SSL_CTX with a different set of
+     * custom extensions, possibly in an earlier call that returned
+     * SSL_CLIENT_HELLO_RETRY. The collected extensions are indexed by the
+     * custom extensions in use when they were collected, so collect them
+     * again unless neither set has any.
+     */
+    if (clienthello->pre_proc_exts_len != TLSEXT_IDX_num_builtins
+        || s->cert->custext.meths_count != 0) {
+        PACKET extensions = clienthello->extensions;
+        void (*debug_cb)(SSL *, int, int, const unsigned char *, int, void *)
+            = s->ext.debug_cb;
+        int ret;
+
+        OPENSSL_free(clienthello->pre_proc_exts);
+        clienthello->pre_proc_exts = NULL;
+        clienthello->pre_proc_exts_len = 0;
+        /*
+         * The first collection has already initialised the built-in
+         * extensions and passed the extensions to the debug callback.
+         */
+        s->ext.debug_cb = NULL;
+        ret = tls_collect_extensions(s, &extensions, SSL_EXT_CLIENT_HELLO,
+            &clienthello->pre_proc_exts,
+            &clienthello->pre_proc_exts_len, 0);
+        s->ext.debug_cb = debug_cb;
+        if (!ret) {
+            /* SSLfatal already been called */
             goto err;
         }
     }

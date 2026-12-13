@@ -25,6 +25,66 @@ OpenSSL Releases
 OpenSSL 4.0
 -----------
 
+### Major changes between OpenSSL 4.0.3 and OpenSSL 4.0.4 [1 Dec 2026]
+
+OpenSSL 4.0.4 is a security patch release.  The most severe CVE fixed
+in this release is Moderate.
+
+This release incorporates the following bug fixes and mitigations:
+
+  * Fixed ECH server name verification bypass after `HelloRetryRequest`.
+    ([CVE-2026-120665])
+
+  * Fixed heap buffer overflow when re-encoding cached ASN.1 items above
+    `INT_MAX`.
+    ([CVE-2026-120667])
+
+  * Fixed unbounded memory growth in ECH transcript buffer from repeated
+    `ClientHello`s.
+    ([CVE-2026-123780])
+
+  * Fixed out-of-bounds read in TLS 1.3 key-share processing with Suite B flag.
+    ([CVE-2026-35190])
+
+  * Fixed unbounded out-of-order fragment reassembly in QUIC streams.
+    ([CVE-2026-84785])
+
+  * Fixed possible NULL dereference in non-SMTP DANE clients.
+    ([CVE-2026-84786])
+
+  * Fixed use of uninitialized stack data in QUIC automated peer detection.
+    ([CVE-2026-88822])
+
+  * Fixed AES-GCM-SIV AAD forgery after a zero-length incremental AAD update.
+    ([CVE-2026-88823])
+
+  * Fixed use-after-free on retransmitted QUIC `CRYPTO` frames.
+    ([CVE-2026-95691])
+
+  * Fixed out-of-bounds read and incorrect IV length handling in AES-GCM-SIV.
+    ([CVE-2026-95692])
+
+  * Fixed use-after-free in `PEM_X509_INFO_read_bio_ex()` on stack append
+    failure.
+    ([CVE-2026-107493])
+
+  * Fixed unbounded QUIC `RETIRE_CONNECTION_ID` frame sending queue.
+    ([CVE-2026-107494])
+
+  * Fixed infinite loop in `CMS_encrypt()` with an EC group order of 1.
+    ([CVE-2026-107496])
+
+  * Fixed AES-SIV silently ignoring Additional Authenticated Data supplied
+    after plaintext.
+    ([CVE-2026-120666])
+
+  * Fixed relative CRL distribution point names rebuilt per CRL in X.509
+    verification.
+    ([CVE-2026-121482])
+
+  * Fixed unbounded memory retention in QUIC server for rejected streams.
+    ([CVE-2026-124709])
+
 ### Major changes between OpenSSL 4.0.2 and OpenSSL 4.0.3 [29 Sep 2026]
 
 OpenSSL 4.0.3 is a security patch release.  The most severe CVE fixed
@@ -47,7 +107,8 @@ This release incorporates the following bug fixes and mitigations:
   * Fixed potential CPU DoS via O(n^2) fragment reassembly in QUIC.
     ([CVE-2026-42772])
 
-  * Fixed a timing side-channel in scalar multiplication for mon-NIST EC curves.
+  * Fixed a timing side-channel leak in generic elliptic curve scalar
+    multiplication.
     ([CVE-2026-54872])
 
   * Fixed QUIC `STREAM` fragment metadata DoS.
@@ -81,6 +142,16 @@ This release incorporates the following bug fixes and mitigations:
   * Fixed a regression in base64 encoding BIO filter introduced in OpenSSL 4.0,
     where incomplete writes down the BIO chain may result in the loss of encoded
     base64 data.
+
+This release incorporates the following potentially significant or incompatible
+changes:
+
+ * Changed the OpenSSL FIPS provider so that every algorithm advertised
+   with `fips=yes` property explicitly exposes a `fips-indicator` gettable
+   context parameter, that returns 1 for an approved operation.  The absence
+   of an indicator is no longer interpreted as approval.  Algorithms advertised
+   with `fips=no` property, including X448MLKEM1024, remain unapproved
+   and return 0 when they expose the indicator.
 
 ### Major changes between OpenSSL 4.0.1 and OpenSSL 4.0.2 [25 Aug 2026]
 
@@ -2552,6 +2623,7 @@ OpenSSL 0.9.x
 [CVE-2026-34183]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-34183
 [CVE-2026-35188]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-35188
 [CVE-2026-35189]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-35189
+[CVE-2026-35190]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-35190
 [CVE-2026-35191]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-35191
 [CVE-2026-42764]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-42764
 [CVE-2026-42765]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-42765
@@ -2584,6 +2656,21 @@ OpenSSL 0.9.x
 [CVE-2026-84782]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-84782
 [CVE-2026-84783]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-84783
 [CVE-2026-84784]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-84784
+[CVE-2026-84785]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-84785
+[CVE-2026-84786]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-84786
+[CVE-2026-88822]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-88822
+[CVE-2026-88823]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-88823
+[CVE-2026-95691]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-95691
+[CVE-2026-95692]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-95692
+[CVE-2026-107493]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-107493
+[CVE-2026-107494]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-107494
+[CVE-2026-107496]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-107496
+[CVE-2026-120665]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-120665
+[CVE-2026-120666]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-120666
+[CVE-2026-120667]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-120667
+[CVE-2026-121482]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-121482
+[CVE-2026-123780]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-123780
+[CVE-2026-124709]: https://openssl-library.org/news/vulnerabilities/#CVE-2026-124709
 [ESV]: https://csrc.nist.gov/Projects/cryptographic-module-validation-program/entropy-validations
 [OpenSSL Guide]: https://docs.openssl.org/master/man7/ossl-guide-introduction
 [README-QUIC.md]: ./README-QUIC.md

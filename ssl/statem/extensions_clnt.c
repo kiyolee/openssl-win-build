@@ -1261,7 +1261,7 @@ EXT_RETURN tls_construct_ctos_psk(SSL_CONNECTION *s, WPACKET *pkt,
 {
 #ifndef OPENSSL_NO_TLS1_3
     uint32_t agesec, agems = 0;
-    size_t binderoffset, msglen;
+    size_t binderoffset, msglen, resbinder_end_offset = 0, pskbinder_end_offset = 0;
     int reshashsize = 0, pskhashsize = 0;
     unsigned char *resbinder = NULL, *pskbinder = NULL, *msgstart = NULL;
     const EVP_MD *handmd = NULL, *mdres = NULL, *mdpsk = NULL;
@@ -1511,9 +1511,11 @@ dopsksess:
         || !WPACKET_get_total_written(pkt, &binderoffset)
         || !WPACKET_start_sub_packet_u16(pkt)
         || (dores
-            && !WPACKET_sub_allocate_bytes_u8(pkt, reshashsize, &resbinder))
+            && (!WPACKET_sub_allocate_bytes_u8(pkt, reshashsize, NULL)
+                || !WPACKET_get_total_written(pkt, &resbinder_end_offset)))
         || (s->psksession != NULL
-            && !WPACKET_sub_allocate_bytes_u8(pkt, pskhashsize, &pskbinder))
+            && (!WPACKET_sub_allocate_bytes_u8(pkt, pskhashsize, NULL)
+                || !WPACKET_get_total_written(pkt, &pskbinder_end_offset)))
         || !WPACKET_close(pkt)
         || !WPACKET_close(pkt)
         || !WPACKET_get_total_written(pkt, &msglen)
@@ -1527,6 +1529,11 @@ dopsksess:
     }
 
     msgstart = WPACKET_get_curr(pkt) - msglen;
+    /* Allocating either binder may relocate the packet's backing buffer. */
+    if (dores)
+        resbinder = msgstart + resbinder_end_offset - reshashsize;
+    if (s->psksession != NULL)
+        pskbinder = msgstart + pskbinder_end_offset - pskhashsize;
 
     if (dores
         && tls_psk_do_binder(s, mdres, msgstart, binderoffset, NULL,
@@ -1955,6 +1962,8 @@ int tls_parse_stoc_alpn(SSL_CONNECTION *s, PACKET *pkt, unsigned int context,
     size_t len;
     PACKET confpkt, protpkt;
     int valid = 0;
+    size_t eff_alpn_len = 0;
+    unsigned char *eff_alpn = NULL;
 
     /* We must have requested it. */
     if (!s->s3.alpn_sent) {
@@ -1974,8 +1983,21 @@ int tls_parse_stoc_alpn(SSL_CONNECTION *s, PACKET *pkt, unsigned int context,
         return 0;
     }
 
+    eff_alpn = s->ext.alpn;
+    eff_alpn_len = s->ext.alpn_len;
+#ifndef OPENSSL_NO_ECH
+    /*
+     * If we tried ECH and it failed, then we need to compare vs. the
+     * outer alpn, if one was set.
+     */
+    if (s->ext.ech.es != NULL && s->ext.ech.success == 0
+        && s->ext.ech.alpn_outer != NULL) {
+        eff_alpn = s->ext.ech.alpn_outer;
+        eff_alpn_len = s->ext.ech.alpn_outer_len;
+    }
+#endif
     /* It must be a protocol that we sent */
-    if (!PACKET_buf_init(&confpkt, s->ext.alpn, s->ext.alpn_len)) {
+    if (!PACKET_buf_init(&confpkt, eff_alpn, eff_alpn_len)) {
         SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
         return 0;
     }
